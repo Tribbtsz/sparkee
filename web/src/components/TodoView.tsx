@@ -97,16 +97,19 @@ export function TodoView({
   const renameRef = useRef<HTMLInputElement | null>(null)
   /** 列表滚动容器：移动端下拉刷新挂在它身上。 */
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  /** 下拉刷新指示器：手势过程中直接改它的高度和透明度，不走 state。 */
+  const pullIndicatorRef = useRef<HTMLDivElement | null>(null)
 
-  const load = useCallback(async (opts: { showSpinner?: boolean } = {}) => {
+  const load = useCallback(async (opts: { showSpinner?: boolean; folders?: boolean } = {}) => {
     const seq = ++seqRef.current
+    const withFolders = opts.folders !== false
     if (opts.showSpinner) {
       setLoading(true)
       setError(null)
     }
     try {
       const [folderList, todoList] = await Promise.all([
-        fetchTodoFolders(),
+        withFolders ? fetchTodoFolders() : Promise.resolve(null),
         fetchTodos({
           // 'all' 视图不传 folder（= 全部）；'none' 与具体 id 原样下发。
           folder: selRef.current === 'all' ? undefined : selRef.current,
@@ -118,7 +121,7 @@ export function TodoView({
 
       const prevIds = new Set(todosRef.current.map((t) => t.id))
       todosRef.current = todoList
-      setFolders(folderList)
+      if (folderList !== null) setFolders(folderList)
       setTodos(todoList)
       setEntering(new Set(todoList.filter((t) => !prevIds.has(t.id)).map((t) => t.id)))
       // 正在编辑的待办若被删掉 / 移出当前视图，就退出编辑态
@@ -165,7 +168,7 @@ export function TodoView({
   }, [load, refreshKey, serverEpoch])
 
   // 移动端下拉刷新（桌面没有触摸事件，天然不受影响）
-  const { pull, dragging } = usePullToRefresh(scrollerRef, load)
+  usePullToRefresh(scrollerRef, pullIndicatorRef, load)
 
   // 恢复的草稿可能不止一行；等输入卡真正渲染出来再撑开
   useEffect(() => {
@@ -183,7 +186,8 @@ export function TodoView({
   function chooseFolder(next: FolderSel) {
     selRef.current = next
     setSel(next)
-    void load()
+    // 文件夹列表与未完成计数没变，只重拉待办
+    void load({ folders: false })
   }
 
   function changeSort(value: string) {
@@ -192,7 +196,7 @@ export function TodoView({
     orderRef.current = o
     setSort(s)
     setOrder(o)
-    void load()
+    void load({ folders: false })
   }
 
   /**
@@ -318,7 +322,7 @@ export function TodoView({
           type="button"
           title="菜单"
           aria-label="打开侧栏"
-          class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-black/[0.06] md:hidden dark:hover:bg-white/[0.08]"
+          class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 md:hidden dark:hover:bg-white/[0.08]"
           onClick={onOpenSidebar}
         >
           <Menu size={24} />
@@ -350,7 +354,7 @@ export function TodoView({
               return (
                 <span
                   key={f.id}
-                  class="inline-flex h-8 shrink-0 items-center gap-1 rounded-capsule bg-surface-2 px-2"
+                  class="pop-in inline-flex h-8 shrink-0 items-center gap-1 rounded-capsule bg-surface-2 px-2"
                 >
                   <input
                     ref={renameRef}
@@ -377,7 +381,7 @@ export function TodoView({
               <span
                 key={f.id}
                 class={cx(
-                  'inline-flex h-8 shrink-0 items-center gap-1 rounded-capsule pl-2.5 text-[13.5px] whitespace-nowrap',
+                  'inline-flex h-8 shrink-0 items-center gap-1 rounded-capsule pl-2.5 text-[13.5px] whitespace-nowrap transition-[background-color,color] duration-150',
                   selected
                     ? 'bg-lime-select pr-0.5 font-bold text-lime-on dark:text-white'
                     : 'bg-black/[0.04] pr-2 text-ink hover:bg-black/[0.07] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]',
@@ -386,12 +390,14 @@ export function TodoView({
                 <button
                   type="button"
                   title={`只看「${f.name}」`}
-                  class="inline-flex cursor-pointer items-center gap-1.5"
+                  class="inline-flex cursor-pointer items-center gap-1.5 transition-transform duration-150 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
                   onClick={() => chooseFolder(f.id)}
                 >
                   <Folder size={15} class="shrink-0 text-ink-2" />
                   <span class="max-w-[180px] truncate">{f.name}</span>
-                  {f.open_count > 0 && <span class="text-[12px] text-ink-2">{f.open_count}</span>}
+                  {f.open_count > 0 && (
+                    <span class="text-[12px] text-ink-2 tabular-nums">{f.open_count}</span>
+                  )}
                 </button>
 
                 {selected && (
@@ -400,7 +406,7 @@ export function TodoView({
                       type="button"
                       title="重命名文件夹"
                       aria-label="重命名文件夹"
-                      class="grid h-6 w-6 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-black/[0.08] dark:hover:bg-white/[0.12]"
+                      class="pop-in grid h-6 w-6 cursor-pointer place-items-center rounded-full text-ink-2 transition-[background-color,color,scale] duration-150 hover:bg-black/[0.08] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.12]"
                       onClick={() => {
                         setRenameId(f.id)
                         setRenameName(f.name)
@@ -416,7 +422,7 @@ export function TodoView({
           })}
 
           {adding ? (
-            <span class="inline-flex h-8 shrink-0 items-center gap-1 rounded-capsule bg-surface-2 px-2">
+            <span class="pop-in inline-flex h-8 shrink-0 items-center gap-1 rounded-capsule bg-surface-2 px-2">
               <input
                 ref={newFolderRef}
                 value={newName}
@@ -444,7 +450,7 @@ export function TodoView({
                 type="button"
                 title="创建"
                 aria-label="创建文件夹"
-                class="grid h-6 w-6 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-black/[0.08] dark:hover:bg-white/[0.12]"
+                class="grid h-6 w-6 cursor-pointer place-items-center rounded-full text-ink-2 transition-[background-color,color,scale] duration-150 hover:bg-black/[0.08] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.12]"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => void addFolder()}
               >
@@ -455,7 +461,7 @@ export function TodoView({
             <button
               type="button"
               title="新建文件夹"
-              class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-capsule px-2.5 text-[13.5px] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink motion-reduce:transition-none"
+              class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-capsule px-2.5 text-[13.5px] text-ink-2 transition-[background-color,color,scale] duration-150 hover:bg-surface-2 hover:text-ink active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
               onClick={() => {
                 setNewName('')
                 setAdding(true)
@@ -470,25 +476,18 @@ export function TodoView({
 
       {/* ---- 列表 ---- */}
       <div class="relative min-h-0 flex-1">
-        {/* 下拉刷新指示器：跟着手指张开，刷新期间保持 */}
+        {/* 下拉刷新指示器：跟着手指张开，刷新期间保持（尺寸由 usePullToRefresh 直接写 DOM） */}
         <div
+          ref={pullIndicatorRef}
           class="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-end justify-center overflow-hidden"
-          style={{ height: `${pull}px`, opacity: pull > 0 ? 1 : 0 }}
+          style={{ height: '0px', opacity: 0 }}
         >
-          <span class="mb-2.5 text-ink-2">
+          <span class="pull-spinner mb-2.5 text-ink-2">
             <Spinner size={20} width={2.4} />
           </span>
         </div>
 
-        <div
-          ref={scrollerRef}
-          class="h-full overflow-y-auto"
-          style={{
-            transform: pull > 0 ? `translateY(${pull}px)` : undefined,
-            // 手指还在拖时不能有过渡，否则跟不上手；松手后再补一段回弹动画
-            transition: dragging ? 'none' : 'transform 220ms cubic-bezier(0.215, 0.61, 0.355, 1)',
-          }}
-        >
+        <div ref={scrollerRef} class="h-full overflow-y-auto">
           {/* 内容区宽度 / 内边距与闪念流完全一致（max-w-[1400px] + px-6 + pt-5 pb-6） */}
           <div class="mx-auto w-full max-w-[1400px] px-6 pt-5 pb-6">
             {loading ? (
@@ -496,7 +495,7 @@ export function TodoView({
                 <Spinner size={36} width={3} />
               </div>
             ) : error !== null ? (
-              <div class="flex flex-col items-center px-6 py-20 text-center">
+              <div class="pop-in flex flex-col items-center px-6 py-20 text-center">
                 <h2 class="mt-4 mb-0 text-[18px] font-medium text-ink">加载待办失败</h2>
                 <p class="mt-2 mb-0 max-w-[560px] text-[13px] leading-relaxed break-words text-ink-2">
                   {error}
@@ -504,15 +503,18 @@ export function TodoView({
                 <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
                   <button
                     type="button"
-                    class="inline-flex cursor-pointer items-center gap-2 rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on hover:brightness-95"
+                    class="group inline-flex cursor-pointer items-center gap-2 rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
                     onClick={() => void load({ showSpinner: true })}
                   >
-                    <Refresh size={18} />
+                    <Refresh
+                      size={18}
+                      class="transition-transform duration-300 group-hover:rotate-180 motion-reduce:transition-none"
+                    />
                     重试
                   </button>
                   <button
                     type="button"
-                    class="inline-flex cursor-pointer items-center gap-2 rounded-btn bg-surface-2 px-4 py-2.5 text-[14px] font-medium text-ink transition-colors hover:bg-line motion-reduce:transition-none"
+                    class="inline-flex cursor-pointer items-center gap-2 rounded-btn bg-surface-2 px-4 py-2.5 text-[14px] font-medium text-ink transition-[background-color,scale] duration-150 hover:bg-line active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
                     onClick={onOpenSettings}
                   >
                     <Tune size={18} />
@@ -523,7 +525,7 @@ export function TodoView({
             ) : (
               <>
                 {/* 新建待办：回车保存，Shift+回车换行 */}
-                <section class="rounded-composer bg-composer px-5 py-4 shadow-composer">
+                <section class="composer-shell rounded-composer bg-composer px-5 py-4 shadow-composer">
                   <textarea
                     ref={inputRef}
                     value={text}
@@ -550,10 +552,17 @@ export function TodoView({
                     <button
                       type="button"
                       disabled={saving || text.trim() === ''}
-                      class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on hover:brightness-95 disabled:cursor-default disabled:opacity-50"
+                      class="group inline-flex cursor-pointer items-center gap-1.5 rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.97] disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
                       onClick={() => void addTodo()}
                     >
-                      {saving ? <Spinner size={14} width={2} /> : <Add size={16} />}
+                      {saving ? (
+                        <Spinner size={14} width={2} />
+                      ) : (
+                        <Add
+                          size={16}
+                          class="transition-transform duration-200 group-hover:rotate-90 motion-reduce:transition-none"
+                        />
+                      )}
                       {saving ? '保存中' : '添加'}
                     </button>
                   </div>
@@ -562,7 +571,7 @@ export function TodoView({
                 <div class="h-[18px]" />
 
                 {todos.length === 0 ? (
-                  <div class="flex flex-col items-center py-[60px] text-center">
+                  <div class="pop-in flex flex-col items-center py-[60px] text-center">
                     <Checklist size={72} class="text-lime/60" />
                     <p class="mt-4 mb-0 text-[17px] font-medium text-ink">{emptyText}</p>
                   </div>
@@ -723,7 +732,7 @@ function TodoSortSelect({
             aria-label={option.label}
             aria-describedby={`${id}-${index}-hint`}
             class={cx(
-              'flex min-h-14 cursor-pointer items-center gap-3 rounded-btn px-3 py-2 transition-colors duration-150 motion-reduce:transition-none',
+              'flex min-h-14 cursor-pointer items-center gap-3 rounded-btn px-3 py-2 transition-[background-color,color,scale] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100',
               option.value === value
                 ? 'bg-lime-select text-lime-fg'
                 : activeIndex === index
@@ -762,7 +771,7 @@ function FolderTab({
     <button
       type="button"
       class={cx(
-        'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-capsule px-3 text-[13.5px] whitespace-nowrap',
+        'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-capsule px-3 text-[13.5px] whitespace-nowrap transition-[background-color,color,scale] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
         selected
           ? 'bg-lime-select font-bold text-lime-on dark:text-white'
           : 'bg-black/[0.04] text-ink hover:bg-black/[0.07] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]',
@@ -816,7 +825,9 @@ function ArmedDeleteFolder({ name, onClick }: { name: string; onClick: () => voi
             ? { color: 'var(--c-armed-danger)', background: 'var(--c-armed-danger-soft)' }
             : { color: 'var(--c-armed-warn)', background: 'var(--c-armed-warn-soft)' }
       }
-      class="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-black/[0.08] dark:hover:bg-white/[0.12]"
+      class={`grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 transition-[color,background-color,scale] duration-150 hover:bg-black/[0.08] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.12] ${
+        arm > 0 ? 'armed-pop' : ''
+      }`}
       onClick={handle}
     >
       <Delete size={14} />

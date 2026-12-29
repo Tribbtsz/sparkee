@@ -8,9 +8,13 @@ import { useEffect, useState } from 'preact/hooks'
 interface ToastItem {
   id: number
   message: string
+  /** 到点后退场用：先播淡出动画，播完再真正从列表移除。 */
+  leaving?: boolean
 }
 
 const DURATION_MS = 3200
+/** 退场动画时长，与 style.css 的 .toast-leave 保持一致。 */
+const LEAVE_MS = 140
 
 let seq = 0
 let items: ToastItem[] = []
@@ -25,8 +29,12 @@ export function toast(message: string): void {
   items = [...items, item]
   emit()
   window.setTimeout(() => {
-    items = items.filter((t) => t.id !== item.id)
+    items = items.map((t) => (t.id === item.id ? { ...t, leaving: true } : t))
     emit()
+    window.setTimeout(() => {
+      items = items.filter((t) => t.id !== item.id)
+      emit()
+    }, LEAVE_MS)
   }, DURATION_MS)
 }
 
@@ -48,7 +56,7 @@ export function ToastHost() {
         <div
           key={t.id}
           role="alert"
-          class="toast-enter pointer-events-auto max-w-[min(560px,100%)] rounded-btn bg-surface px-4 py-2.5 text-[13px] leading-relaxed break-words text-ink shadow-dialog"
+          class={`${t.leaving ? 'toast-leave' : 'toast-enter'} pointer-events-auto max-w-[min(560px,100%)] rounded-btn bg-surface px-4 py-2.5 text-[13px] leading-relaxed break-words text-ink shadow-dialog`}
         >
           {t.message}
         </div>

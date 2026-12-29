@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Archive, Delete, Edit, PinFilled, PinOutline, Unarchive } from '../icons'
 import type { Note } from '../types'
 import { appendTag, autoGrow, bodyOf, caretToEnd, formatTime, removeTag, tagsOf } from '../util'
@@ -145,12 +145,12 @@ export function NoteCard(props: Props) {
 
   /** 编辑态里标签跟着输入实时变化，所以用 draft 而不是 note.content。 */
   const displayText = editing ? draft : note.content
-  const tags = tagsOf(displayText)
-  const body = bodyOf(note.content)
+  const tags = useMemo(() => tagsOf(displayText), [displayText])
+  const body = useMemo(() => bodyOf(note.content), [note.content])
 
   return (
     <article
-      class={`${note.is_pinned ? 'bg-card-pinned' : 'bg-card'} rounded-card shadow-card ${
+      class={`${note.is_pinned ? 'bg-card-pinned' : 'bg-card'} rounded-card shadow-card transition-[background-color] duration-200 motion-reduce:transition-none ${
         entering ? 'card-enter' : ''
       }`}
       style={
@@ -161,7 +161,7 @@ export function NoteCard(props: Props) {
         {/* ---- 信息行：置顶标记 + 时间 + 平铺的操作图标 ---- */}
         {/* 双击编辑只挂在下面的内容区，所以在这行连点操作图标不会误入编辑态 */}
         <div class="flex items-center gap-1.5">
-          {note.is_pinned && <PinFilled size={14} class="shrink-0 text-lime-icon" />}
+          {note.is_pinned && <PinFilled size={14} class="pop-in shrink-0 text-lime-icon" />}
           <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-2">
             {formatTime(note.created_at)}
           </span>
@@ -215,7 +215,7 @@ export function NoteCard(props: Props) {
           }}
         >
           {editing ? (
-            <>
+            <div class="edit-in">
               <textarea
                 ref={editRef}
                 value={draft}
@@ -232,7 +232,7 @@ export function NoteCard(props: Props) {
                 <button
                   type="button"
                   disabled={saving}
-                  class="cursor-pointer rounded-btn px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-black/[0.06] disabled:opacity-50 dark:hover:bg-white/[0.08]"
+                  class="cursor-pointer rounded-btn px-3 py-1.5 text-[13px] font-medium text-ink-2 transition-[background-color,scale] duration-150 hover:bg-black/[0.06] active:scale-[0.97] disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
                   onClick={cancelEdit}
                 >
                   取消
@@ -240,14 +240,14 @@ export function NoteCard(props: Props) {
                 <button
                   type="button"
                   disabled={saving}
-                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn bg-lime px-3.5 py-2 text-[13px] font-bold text-lime-on hover:brightness-95 disabled:opacity-60"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn bg-lime px-3.5 py-2 text-[13px] font-bold text-lime-on transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.97] disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100"
                   onClick={() => void saveEdit()}
                 >
                   {saving && <Spinner size={12} width={2} />}
                   {saving ? '保存中' : '完成'}
                 </button>
               </div>
-            </>
+            </div>
           ) : (
             body && (
               <p class="m-0 text-[16px] leading-[1.6] tracking-[0.15px] break-words whitespace-pre-wrap text-ink">
@@ -300,7 +300,9 @@ function CardAction({ title, busy, onClick, style, children }: CardActionProps) 
       aria-label={title}
       disabled={busy}
       style={style}
-      class="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-ink-2 transition-colors hover:bg-black/[0.06] disabled:cursor-default dark:hover:bg-white/[0.08]"
+      class={`grid h-6 w-6 cursor-pointer place-items-center rounded-md text-ink-2 transition-[color,background-color,scale] duration-150 hover:bg-black/[0.06] hover:text-ink active:scale-90 disabled:cursor-default disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08] ${
+        style !== undefined ? 'armed-pop' : ''
+      }`}
       onClick={busy ? undefined : onClick}
     >
       {busy ? <Spinner size={15} width={2} /> : children}

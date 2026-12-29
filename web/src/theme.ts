@@ -43,10 +43,24 @@ export function resolveTheme(mode: ThemeMode): ResolvedTheme {
   return mode
 }
 
+/** 上一次实际生效的主题：用于判断这次切换要不要播颜色过渡（首屏加载不播）。 */
+let lastResolved: ResolvedTheme | null = null
+let switchingTimer: number | undefined
+
 /** 把主题写到 <html> 和浏览器地址栏底色上，返回实际生效的主题。 */
 export function applyTheme(mode: ThemeMode): ResolvedTheme {
   const resolved = resolveTheme(mode)
   const root = document.documentElement
+  const animate =
+    lastResolved !== null &&
+    lastResolved !== resolved &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (animate) {
+    root.classList.add('theme-switching')
+    window.clearTimeout(switchingTimer)
+    switchingTimer = window.setTimeout(() => root.classList.remove('theme-switching'), 260)
+  }
+  lastResolved = resolved
   root.dataset.theme = resolved
   // 让浏览器地址栏跟着变
   root.style.colorScheme = resolved

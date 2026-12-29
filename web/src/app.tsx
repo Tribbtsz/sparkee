@@ -102,8 +102,6 @@ export function App() {
   /** 本次刷新里"新出现"的卡片，只有它们播入场动画。 */
   const [entering, setEntering] = useState<ReadonlySet<number>>(new Set<number>())
   const [drawerOpen, setDrawerOpen] = useState(false)
-  /** 搜索框里的文字。和 filters.query 分开：打字只改这里，回车（或手机键盘的搜索键）才真正查。 */
-  const [queryInput, setQueryInput] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [columns, setColumns] = useState(1)
   /** 主题模式（跟随系统 / 浅色 / 深色），持久化在 localStorage，改完立刻生效。 */
@@ -117,13 +115,19 @@ export function App() {
   const resizeObserverRef = useRef<ResizeObserver | null>(null)
   /** 列表滚动容器：下拉刷新的手势挂在它身上。 */
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  /** 下拉刷新指示器：手势过程中直接改它的高度和透明度，不走 state。 */
+  const pullIndicatorRef = useRef<HTMLDivElement | null>(null)
 
   const today = todayStr()
 
-  /** 拉取列表 + 侧栏数据，三份并行请求。 */
-  const refresh = useCallback(async (opts: { showSpinner?: boolean } = {}) => {
+  /**
+   * 拉取列表 + 侧栏数据，三份并行请求。
+   * 切筛选 / 搜索时列表和侧栏计数无关，传 sidebar:false 省掉两次请求。
+   */
+  const refresh = useCallback(async (opts: { showSpinner?: boolean; sidebar?: boolean } = {}) => {
     const f = filtersRef.current
     const seq = ++seqRef.current
+    const withSidebar = opts.sidebar !== false
 
     if (opts.showSpinner) {
       setLoading(true)
@@ -135,8 +139,8 @@ export function App() {
     try {
       const [list, tagList, st] = await Promise.all([
         fetchNotes({ archived: f.archived, tag: f.tag, query: f.query, date: f.date }),
-        fetchTags(),
-        fetchStats(),
+        withSidebar ? fetchTags() : Promise.resolve(null),
+        withSidebar ? fetchStats() : Promise.resolve(null),
       ])
 
       if (seq !== seqRef.current) return // 过期响应，丢弃
@@ -145,8 +149,8 @@ export function App() {
       notesRef.current = list
       setNotes(list)
       setEntering(new Set(list.filter((n) => !prevIds.has(n.id)).map((n) => n.id)))
-      setTags(tagList)
-      setStats(st)
+      if (tagList !== null) setTags(tagList)
+      if (st !== null) setStats(st)
       // 正在编辑的卡片若被删掉 / 移出当前视图，就退出编辑态
       setEditingId((id) => (id !== null && !list.some((n) => n.id === id) ? null : id))
       setLoading(false)
@@ -199,7 +203,7 @@ export function App() {
   }, [refresh])
 
   // 移动端下拉刷新（桌面没有触摸事件，天然不受影响）
-  const { pull, dragging } = usePullToRefresh(scrollerRef, refresh)
+  usePullToRefresh(scrollerRef, pullIndicatorRef, refresh)
 
   // 卸载时清掉挂着的观察器
   useEffect(
@@ -239,7 +243,7 @@ export function App() {
     }
     setView('notes')
     setDrawerOpen(false)
-    void refresh()
+    void refresh({ sidebar: false })
   }
 
   /** 切到待办本。 */
@@ -256,38 +260,37 @@ export function App() {
     else applyFilters({ tag, archived: false })
     setView('notes')
     setDrawerOpen(false)
-    void refresh()
+    void refresh({ sidebar: false })
   }
 
   function pickDate(date: string | null) {
     if (date === null) applyFilters({ date: null })
     else applyFilters({ date, archived: false })
     setView('notes')
-    void refresh()
+    void refresh({ sidebar: false })
   }
 
   /**
-   * 打字只更新输入框，不发请求 —— 搜一次就是一次请求，不做逐字符搜索。
+   * 打字只更新 TopBar 内部输入框，不发请求也不重渲染列表 ——
+   * 搜一次就是一次请求，不做逐字符搜索。
    * 例外：把输入框清空视作「取消搜索」，立刻恢复完整列表。
    */
   function onQueryChange(value: string) {
-    setQueryInput(value)
     if (value === '' && filtersRef.current.query !== '') {
       applyFilters({ query: '' })
-      void refresh()
+      void refresh({ sidebar: false })
     }
   }
 
-  /** 开始搜索：回车 / 手机键盘的搜索键触发，一次完整刷新（含侧栏）。 */
-  function onSubmitSearch() {
-    applyFilters({ query: queryInput.trim() })
-    void refresh()
+  /** 开始搜索：回车 / 手机键盘的搜索键触发，一次刷新（侧栏计数与标签未变，不重拉）。 */
+  function onSubmitSearch(value: string) {
+    applyFilters({ query: value.trim() })
+    void refresh({ sidebar: false })
   }
 
   function onClearQuery() {
-    setQueryInput('')
     applyFilters({ query: '' })
-    void refresh()
+    void refresh({ sidebar: false })
   }
 
   // ---- 写操作 ----
@@ -310,7 +313,6 @@ export function App() {
     const cleared: Filters = { archived: false, tag: null, date: null, query: '' }
     filtersRef.current = cleared
     setFilters(cleared)
-    setQueryInput('')
     setLoading(true)
     setError(null)
     setBusy(false)
@@ -439,7 +441,7 @@ export function App() {
         {/* 顶栏（搜索 / 日期）只属于闪念流；待办本自带标题栏与排序 */}
         {view === 'notes' && (
           <TopBar
-            query={queryInput}
+            query={filters.query}
             searchBusy={searchBusy}
             selectedDate={filters.date}
             onQueryChange={onQueryChange}
@@ -453,7 +455,7 @@ export function App() {
         <main class="relative min-h-0 flex-1">
           {/* 待办本首次打开后保持挂载，切走只隐藏，文件夹选择/排序/草稿不会重置 */}
           {todosVisited && (
-            <div class={view === 'todos' ? 'h-full' : 'hidden'}>
+            <div class={view === 'todos' ? 'view-enter h-full' : 'hidden'}>
               <TodoView
                 refreshKey={todosRefreshKey}
                 serverEpoch={serverEpoch}
@@ -465,38 +467,28 @@ export function App() {
           )}
 
           {/* 闪念流始终挂载、切到待办本时仅隐藏：下拉刷新的触摸监听不会因切视图而失效 */}
-          <div class={view === 'notes' ? 'h-full' : 'hidden'}>
+          <div class={view === 'notes' ? 'view-enter h-full' : 'hidden'}>
             {/* 界面内刷新：切 tab / 换筛选时顶部的细进度条 */}
             {showBusyBar && !loading && <div class="loading-bar" aria-hidden="true" />}
 
-            {/* 下拉刷新指示器：跟着手指张开，刷新期间保持 */}
+            {/* 下拉刷新指示器：跟着手指张开，刷新期间保持（尺寸由 usePullToRefresh 直接写 DOM） */}
             <div
+              ref={pullIndicatorRef}
               class="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-end justify-center overflow-hidden"
-              style={{ height: `${pull}px`, opacity: pull > 0 ? 1 : 0 }}
+              style={{ height: '0px', opacity: 0 }}
             >
-              <span class="mb-2.5 text-ink-2">
+              <span class="pull-spinner mb-2.5 text-ink-2">
                 <Spinner size={20} width={2.4} />
               </span>
             </div>
 
-            <div
-              ref={scrollerRef}
-              aria-busy={busy}
-              class="h-full overflow-y-auto"
-              style={{
-                transform: pull > 0 ? `translateY(${pull}px)` : undefined,
-                // 手指还在拖时不能有过渡，否则跟不上手；松手后再补一段回弹动画
-                transition: dragging
-                  ? 'none'
-                  : 'transform 220ms cubic-bezier(0.215, 0.61, 0.355, 1)',
-              }}
-            >
+            <div ref={scrollerRef} aria-busy={busy} class="h-full overflow-y-auto">
               {loading ? (
                 <div class="grid h-[60vh] place-items-center">
                   <Spinner size={36} width={3} />
                 </div>
               ) : error !== null ? (
-                <div class="flex flex-col items-center px-6 py-20 text-center">
+                <div class="pop-in flex flex-col items-center px-6 py-20 text-center">
                   <CloudOff size={54} class="text-danger" />
                   <h2 class="mt-4 mb-0 text-[18px] font-medium text-ink">无法连接到后端服务</h2>
                   <p class="mt-2 mb-0 max-w-[560px] text-[13px] leading-relaxed break-words text-ink-2">
@@ -505,15 +497,18 @@ export function App() {
                   <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
                     <button
                       type="button"
-                      class="inline-flex cursor-pointer items-center gap-2 rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on hover:brightness-95"
+                      class="group inline-flex cursor-pointer items-center gap-2 rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
                       onClick={() => void refresh({ showSpinner: true })}
                     >
-                      <Refresh size={18} />
+                      <Refresh
+                        size={18}
+                        class="transition-transform duration-300 group-hover:rotate-180 motion-reduce:transition-none"
+                      />
                       重试
                     </button>
                     <button
                       type="button"
-                      class="inline-flex cursor-pointer items-center gap-2 rounded-btn bg-surface-2 px-4 py-2.5 text-[14px] font-medium text-ink transition-colors hover:bg-line motion-reduce:transition-none"
+                      class="inline-flex cursor-pointer items-center gap-2 rounded-btn bg-surface-2 px-4 py-2.5 text-[14px] font-medium text-ink transition-[background-color,scale] duration-150 hover:bg-line active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
                       onClick={() => setSettingsOpen(true)}
                     >
                       <Tune size={18} />
@@ -532,7 +527,7 @@ export function App() {
                   )}
 
                   {(filters.date !== null || filters.tag !== null) && (
-                    <div class="mb-4 flex flex-wrap items-center gap-2">
+                    <div class="pop-in mb-4 flex flex-wrap items-center gap-2">
                       <span class="text-[13px] font-medium text-ink-2">当前过滤：</span>
                       {filters.date !== null && (
                         <FilterChip
@@ -552,7 +547,7 @@ export function App() {
                   )}
 
                   {notes.length === 0 ? (
-                    <div class="flex flex-col items-center py-[60px] text-center">
+                    <div class="pop-in flex flex-col items-center py-[60px] text-center">
                       <EditNote size={72} class="text-lime/60" />
                       <p class="mt-4 mb-0 text-[17px] font-medium text-ink">{emptyText}</p>
                     </div>
@@ -591,7 +586,7 @@ export function App() {
       {drawerOpen && (
         <div class="fixed inset-0 z-40 md:hidden">
           <div
-            class="absolute inset-0 bg-black/40"
+            class="backdrop-enter absolute inset-0 bg-black/40"
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
@@ -656,7 +651,7 @@ function FilterChip({
         type="button"
         title="清除这个筛选"
         aria-label="清除这个筛选"
-        class="grid h-5 w-5 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-black/[0.08] dark:hover:bg-white/[0.12]"
+        class="grid h-5 w-5 cursor-pointer place-items-center rounded-full text-ink-2 transition-[background-color,color,scale] duration-150 hover:bg-black/[0.08] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.12]"
         onClick={onClear}
       >
         <Close size={14} />

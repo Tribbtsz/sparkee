@@ -117,7 +117,7 @@ export function SettingsDialog({ onClose, onSaved }: Props) {
 
   return (
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4"
+      class="backdrop-enter fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4"
       onClick={onClose}
     >
       <div
@@ -153,7 +153,9 @@ export function SettingsDialog({ onClose, onSaved }: Props) {
               setTestState('idle')
             }}
           />
-          {urlError !== null && <span class="mt-1 block text-[12px] text-danger">{urlError}</span>}
+          {urlError !== null && (
+            <span class="pop-in mt-1 block text-[12px] text-danger">{urlError}</span>
+          )}
         </label>
 
         <div class="mt-3.5">
@@ -190,7 +192,7 @@ export function SettingsDialog({ onClose, onSaved }: Props) {
               type="button"
               title={tokenEditing ? '完成' : '修改'}
               aria-label={tokenEditing ? '完成' : '修改'}
-              class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+              class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
               onClick={() => setTokenEditing((v) => !v)}
             >
               {tokenEditing ? <Check size={20} /> : <Edit size={20} />}
@@ -205,7 +207,7 @@ export function SettingsDialog({ onClose, onSaved }: Props) {
 
         {testState !== 'idle' && testMessage !== '' && (
           <p
-            class={`mt-3 mb-0 text-[12px] leading-relaxed ${
+            class={`pop-in mt-3 mb-0 text-[12px] leading-relaxed ${
               testState === 'ok' ? 'text-[#3F6B00] dark:text-lime' : 'text-danger'
             }`}
           >
@@ -218,7 +220,7 @@ export function SettingsDialog({ onClose, onSaved }: Props) {
             <button
               type="button"
               disabled={testState === 'testing'}
-              class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn px-3 py-2 text-[14px] font-medium text-ink-2 hover:bg-black/[0.06] disabled:cursor-default disabled:opacity-60 dark:hover:bg-white/[0.08]"
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn px-3 py-2 text-[14px] font-medium text-ink-2 transition-[background-color,scale] duration-150 hover:bg-black/[0.06] active:scale-[0.97] disabled:cursor-default disabled:opacity-60 disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
               onClick={() => void runTest()}
             >
               {testState === 'testing' && <Spinner size={14} width={2} />}
@@ -228,7 +230,7 @@ export function SettingsDialog({ onClose, onSaved }: Props) {
               type="button"
               disabled={exporting}
               title="导出当前服务器上的闪念、文件夹和待办"
-              class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn px-3 py-2 text-[14px] font-medium text-ink-2 hover:bg-black/[0.06] disabled:cursor-default disabled:opacity-60 dark:hover:bg-white/[0.08]"
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn px-3 py-2 text-[14px] font-medium text-ink-2 transition-[background-color,scale] duration-150 hover:bg-black/[0.06] active:scale-[0.97] disabled:cursor-default disabled:opacity-60 disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
               onClick={() => void exportBackup()}
             >
               {exporting && <Spinner size={14} width={2} />}
@@ -237,14 +239,14 @@ export function SettingsDialog({ onClose, onSaved }: Props) {
           </div>
           <button
             type="button"
-            class="cursor-pointer rounded-btn px-3 py-2 text-[14px] font-medium text-ink-2 hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+            class="cursor-pointer rounded-btn px-3 py-2 text-[14px] font-medium text-ink-2 transition-[background-color,scale] duration-150 hover:bg-black/[0.06] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
             onClick={onClose}
           >
             取消
           </button>
           <button
             type="button"
-            class="cursor-pointer rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on hover:brightness-95"
+            class="cursor-pointer rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
             onClick={save}
           >
             保存并重试

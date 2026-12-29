@@ -20,7 +20,7 @@ interface Props {
  */
 export function TagRow({ tags, editing, onTagTap, onRemove, onAdd }: Props) {
   return (
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+    <div class="flex flex-wrap items-center gap-x-1 gap-y-1.5">
       {editing ? (
         <>
           {tags.map((tag) => (
@@ -34,7 +34,7 @@ export function TagRow({ tags, editing, onTagTap, onRemove, onAdd }: Props) {
             key={tag}
             type="button"
             title={`筛选标签 #${tag}`}
-            class="inline-flex cursor-pointer items-center gap-[3px] rounded-chip px-0.5 py-px text-tag hover:underline"
+            class="inline-flex cursor-pointer items-center gap-[3px] rounded-chip px-1 py-0.5 text-tag transition-[background-color,scale] duration-150 hover:bg-tag-select active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
             onClick={() => onTagTap(tag)}
             onDblClick={(e) => e.stopPropagation()}
           >
@@ -49,14 +49,14 @@ export function TagRow({ tags, editing, onTagTap, onRemove, onAdd }: Props) {
 
 function EditableTag({ tag, onRemove }: { tag: string; onRemove: () => void }) {
   return (
-    <span class="inline-flex items-center gap-[3px] rounded-chip bg-black/[0.04] py-0.5 pr-0.5 pl-1.5 text-tag dark:bg-white/10">
+    <span class="pop-in inline-flex items-center gap-[3px] rounded-chip bg-black/[0.04] py-0.5 pr-0.5 pl-1.5 text-tag dark:bg-white/10">
       <Tag size={12} />
       <span class="text-[11.5px] leading-none font-normal">{tag}</span>
       <button
         type="button"
         title={`移除标签 ${tag}`}
         aria-label={`移除标签 ${tag}`}
-        class="grid h-4 w-4 cursor-pointer place-items-center rounded text-ink-2 hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+        class="grid h-4 w-4 cursor-pointer place-items-center rounded text-ink-2 transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
         onClick={onRemove}
       >
         <Close size={12} />
@@ -86,7 +86,7 @@ function AddTag({ onAdd }: { onAdd: (raw: string) => void }) {
       <button
         type="button"
         title="添加标签"
-        class="inline-flex cursor-pointer items-center gap-0.5 rounded-chip px-1 py-0.5 text-tag hover:bg-black/[0.04] dark:hover:bg-white/[0.08]"
+        class="inline-flex cursor-pointer items-center gap-0.5 rounded-chip px-1 py-0.5 text-tag transition-[background-color,scale] duration-150 hover:bg-black/[0.04] active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
         onClick={() => {
           setOpen(true)
           requestAnimationFrame(() => inputRef.current?.focus())
@@ -99,7 +99,7 @@ function AddTag({ onAdd }: { onAdd: (raw: string) => void }) {
   }
 
   return (
-    <span class="w-[110px] rounded-chip bg-black/[0.04] px-1.5 dark:bg-white/10">
+    <span class="pop-in w-[110px] rounded-chip bg-black/[0.04] px-1.5 dark:bg-white/10">
       <input
         ref={inputRef}
         value={text}

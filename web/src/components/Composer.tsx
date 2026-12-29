@@ -75,7 +75,7 @@ export function Composer({ onSave }: Props) {
   }
 
   return (
-    <section class="rounded-composer bg-composer px-5 py-4 shadow-composer">
+    <section class="composer-shell rounded-composer bg-composer px-5 py-4 shadow-composer">
       <textarea
         ref={ref}
         value={text}
@@ -121,10 +121,17 @@ export function Composer({ onSave }: Props) {
         <button
           type="button"
           disabled={saving}
-          class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on hover:brightness-95 disabled:cursor-default disabled:opacity-60 max-[480px]:w-full max-[480px]:justify-center"
+          class="group inline-flex cursor-pointer items-center gap-1.5 rounded-btn bg-lime px-4 py-2.5 text-[14px] font-bold text-lime-on transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.97] disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 max-[480px]:w-full max-[480px]:justify-center"
           onClick={() => void submit()}
         >
-          {saving ? <Spinner size={14} width={2} /> : <FlashOn size={16} />}
+          {saving ? (
+            <Spinner size={14} width={2} />
+          ) : (
+            <FlashOn
+              size={16}
+              class="transition-transform duration-200 group-hover:-rotate-12 motion-reduce:transition-none"
+            />
+          )}
           {saving ? '保存中' : '记录'}
         </button>
       </div>
@@ -145,7 +152,7 @@ function QuickChip({
   return (
     <button
       type="button"
-      class="inline-flex cursor-pointer items-center gap-1 rounded-chip bg-lime-soft px-2 py-1 text-[12.5px] font-semibold text-lime-quick"
+      class="inline-flex cursor-pointer items-center gap-1 rounded-chip bg-lime-soft px-2 py-1 text-[12.5px] font-semibold text-lime-quick transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100"
       onClick={onClick}
     >
       {icon}
@@ -159,7 +166,7 @@ function PlainChip({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       type="button"
-      class="cursor-pointer rounded-chip bg-black/[0.05] px-2 py-1 text-[12.5px] font-medium text-ink hover:bg-black/[0.08] dark:bg-white/10 dark:hover:bg-white/[0.14]"
+      class="cursor-pointer rounded-chip bg-black/[0.05] px-2 py-1 text-[12.5px] font-medium text-ink transition-[background-color,color,scale] duration-150 hover:bg-black/[0.08] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 dark:bg-white/10 dark:hover:bg-white/[0.14]"
       onClick={onClick}
     >
       {label}

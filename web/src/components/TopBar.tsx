@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { CalendarMonth, Close, Menu, Search } from '../icons'
 import { DatePicker } from './DatePicker'
 import { Spinner } from './Spinner'
@@ -8,7 +8,7 @@ interface Props {
   searchBusy: boolean
   selectedDate: string | null
   onQueryChange: (value: string) => void
-  onSubmitSearch: () => void
+  onSubmitSearch: (value: string) => void
   onClearQuery: () => void
   onPickDate: (date: string | null) => void
   onOpenSidebar: () => void
@@ -27,6 +27,12 @@ export function TopBar({
 }: Props) {
   const [dateOpen, setDateOpen] = useState(false)
   const dateBtnRef = useRef<HTMLButtonElement | null>(null)
+  // 输入文字只留在本组件内，避免每敲一个字就重渲染整张闪念列表；
+  // 外部筛选变化（提交、清除、切换服务器）时再同步回来。
+  const [text, setText] = useState(query)
+  useEffect(() => {
+    setText(query)
+  }, [query])
 
   return (
     <header class="flex h-16 shrink-0 items-center gap-1 bg-scaffold px-3 md:gap-2 md:px-7">
@@ -34,39 +40,50 @@ export function TopBar({
         type="button"
         title="菜单"
         aria-label="打开侧栏"
-        class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-black/[0.06] md:hidden dark:hover:bg-white/[0.08]"
+        class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 md:hidden dark:hover:bg-white/[0.08]"
         onClick={onOpenSidebar}
       >
         <Menu size={24} />
       </button>
 
       {/* ---- 搜索框 ---- */}
-      <div class="relative flex h-[46px] min-w-0 max-w-[480px] flex-1 items-center rounded-full bg-surface-2 pr-1.5 pl-4">
+      <div class="search-shell relative flex h-[46px] min-w-0 max-w-[480px] flex-1 items-center rounded-full bg-surface-2 pr-1.5 pl-4">
         <span class="mr-2.5 flex shrink-0 items-center text-ink-2">
-          {searchBusy ? <Spinner size={18} width={2.2} /> : <Search size={22} />}
+          {searchBusy ? (
+            <Spinner key="busy" size={18} width={2.2} class="fade-in" />
+          ) : (
+            <Search key="idle" size={22} class="fade-in" />
+          )}
         </span>
         <input
           type="text"
-          value={query}
+          value={text}
           placeholder="搜索闪念内容..."
           enterkeyhint="search"
           class="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-none"
-          onInput={(e) => onQueryChange(e.currentTarget.value)}
+          onInput={(e) => {
+            const value = e.currentTarget.value
+            setText(value)
+            onQueryChange(value)
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               if (e.isComposing || e.keyCode === 229) return
               e.preventDefault()
-              onSubmitSearch()
+              onSubmitSearch(text)
             }
           }}
         />
-        {query.length > 0 && (
+        {text.length > 0 && (
           <button
             type="button"
             title="清除搜索"
             aria-label="清除搜索"
-            class="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
-            onClick={onClearQuery}
+            class="pop-in grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
+            onClick={() => {
+              setText('')
+              onClearQuery()
+            }}
           >
             <Close size={18} />
           </button>
@@ -85,7 +102,7 @@ export function TopBar({
         aria-label="按日期筛选"
         aria-haspopup="dialog"
         aria-expanded={dateOpen}
-        class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+        class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
         onClick={() => setDateOpen((v) => !v)}
       >
         <span class={selectedDate ? 'text-lime' : undefined}>

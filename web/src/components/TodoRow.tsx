@@ -130,7 +130,10 @@ export function TodoRow(props: Props) {
 
   return (
     <article
-      class={cx('rounded-card bg-card px-4 pt-3 pb-3.5 shadow-card', entering && 'card-enter')}
+      class={cx(
+        'rounded-card bg-card px-4 pt-3 pb-3.5 shadow-card transition-[background-color] duration-200 motion-reduce:transition-none',
+        entering && 'card-enter',
+      )}
       style={
         entering ? { animationDelay: `${Math.min(index, MAX_STAGGER) * STAGGER_MS}ms` } : undefined
       }
@@ -142,13 +145,13 @@ export function TodoRow(props: Props) {
           title={todo.is_done ? '标记为未完成' : '标记为已完成'}
           aria-label={todo.is_done ? '标记为未完成' : '标记为已完成'}
           disabled={doneBusy}
-          class="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-default"
+          class="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-90 disabled:cursor-default motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
           onClick={() => void toggleDone()}
         >
           {doneBusy ? (
             <Spinner size={20} width={2} />
           ) : todo.is_done ? (
-            <CheckCircle size={22} class="text-lime" />
+            <CheckCircle size={22} class="check-pop text-lime" />
           ) : (
             <RadioButtonUnchecked size={22} class="text-ink-3 hover:text-ink-2" />
           )}
@@ -157,7 +160,7 @@ export function TodoRow(props: Props) {
         {/* ---- 内容 + 时间 ---- */}
         <div class="min-w-0 flex-1">
           {editing ? (
-            <>
+            <div class="edit-in">
               <textarea
                 ref={editRef}
                 value={draft}
@@ -174,7 +177,7 @@ export function TodoRow(props: Props) {
                 <button
                   type="button"
                   disabled={saving}
-                  class="cursor-pointer rounded-btn px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-black/[0.06] disabled:opacity-50 dark:hover:bg-white/[0.08]"
+                  class="cursor-pointer rounded-btn px-3 py-1.5 text-[13px] font-medium text-ink-2 transition-[background-color,scale] duration-150 hover:bg-black/[0.06] active:scale-[0.97] disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
                   onClick={cancelEdit}
                 >
                   取消
@@ -182,19 +185,19 @@ export function TodoRow(props: Props) {
                 <button
                   type="button"
                   disabled={saving}
-                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn bg-lime px-3.5 py-2 text-[13px] font-bold text-lime-on hover:brightness-95 disabled:opacity-60"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-btn bg-lime px-3.5 py-2 text-[13px] font-bold text-lime-on transition-[filter,scale] duration-150 hover:brightness-95 active:scale-[0.97] disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100"
                   onClick={() => void saveEdit()}
                 >
                   {saving && <Spinner size={12} width={2} />}
                   {saving ? '保存中' : '完成'}
                 </button>
               </div>
-            </>
+            </div>
           ) : (
             <p
               class={cx(
-                'm-0 cursor-text text-[16px] leading-[1.6] tracking-[0.15px] break-words whitespace-pre-wrap',
-                todo.is_done ? 'text-ink-3 line-through' : 'text-ink',
+                'm-0 cursor-text text-[16px] leading-[1.6] tracking-[0.15px] break-words whitespace-pre-wrap line-through transition-[color,text-decoration-color] duration-200 motion-reduce:transition-none',
+                todo.is_done ? 'text-ink-3 decoration-current' : 'text-ink decoration-transparent',
               )}
               onDblClick={() => {
                 if (!editing) props.onStartEdit()
@@ -227,7 +230,7 @@ export function TodoRow(props: Props) {
             type="button"
             title="编辑待办"
             aria-label="编辑待办"
-            class="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-md text-ink-2 transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+            class="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-md text-ink-2 transition-[color,background-color,scale] duration-150 hover:bg-black/[0.06] hover:text-ink active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
             onClick={props.onStartEdit}
           >
             <Edit size={17} />
@@ -240,7 +243,9 @@ export function TodoRow(props: Props) {
           aria-label={deleteTitle}
           disabled={deleteBusy}
           style={armStyle}
-          class="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-md text-ink-2 transition-colors hover:bg-black/[0.06] disabled:cursor-default dark:hover:bg-white/[0.08]"
+          class={`grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-md text-ink-2 transition-[color,background-color,scale] duration-150 hover:bg-black/[0.06] hover:text-ink active:scale-90 disabled:cursor-default disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08] ${
+            arm > 0 ? 'armed-pop' : ''
+          }`}
           onClick={handleDelete}
         >
           {deleteBusy ? <Spinner size={16} width={2} /> : <Delete size={18} />}

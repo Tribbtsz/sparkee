@@ -100,7 +100,7 @@ export function Sidebar({
         {selectedTag !== null && (
           <button
             type="button"
-            class="cursor-pointer rounded px-1 py-0.5 text-[12px] font-bold text-lime-quick dark:text-lime"
+            class="cursor-pointer rounded px-1 py-0.5 text-[12px] font-bold text-lime-quick transition-[background-color,scale] duration-150 hover:bg-black/[0.05] active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 dark:text-lime dark:hover:bg-white/[0.06]"
             onClick={() => onSelectTag(null)}
           >
             清除
@@ -126,7 +126,7 @@ export function Sidebar({
                   type="button"
                   title={selected ? `取消筛选 #${t.name}` : `筛选 #${t.name}`}
                   class={cx(
-                    'flex h-9 w-full cursor-pointer items-center gap-3 rounded-capsule px-3 text-left',
+                    'flex h-9 w-full cursor-pointer items-center gap-3 rounded-capsule px-3 text-left transition-[background-color,color,scale] duration-150 active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100',
                     selected ? 'bg-tag-select' : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.06]',
                   )}
                   onClick={() => onSelectTag(selected ? null : t.name)}
@@ -140,7 +140,7 @@ export function Sidebar({
                   >
                     {t.name}
                   </span>
-                  <span class="shrink-0 text-[12px] text-ink-3">{t.count}</span>
+                  <span class="shrink-0 text-[12px] text-ink-3 tabular-nums">{t.count}</span>
                 </button>
               )
             })}
@@ -154,7 +154,7 @@ export function Sidebar({
 
         <button
           type="button"
-          class="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-capsule bg-black/[0.03] text-[13.5px] font-medium text-ink hover:bg-black/[0.06] dark:bg-white/[0.05] dark:hover:bg-white/[0.09]"
+          class="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-capsule bg-black/[0.03] text-[13.5px] font-medium text-ink transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 dark:bg-white/[0.05] dark:hover:bg-white/[0.09]"
           onClick={onOpenSettings}
         >
           <Tune size={18} />
@@ -183,7 +183,7 @@ function ThemeTabs({ value, onChange }: { value: ThemeMode; onChange: (m: ThemeM
             aria-selected={active}
             title={option.title}
             class={cx(
-              'h-8 min-w-0 flex-1 cursor-pointer truncate rounded-[7px] text-[12.5px] whitespace-nowrap',
+              'h-8 min-w-0 flex-1 cursor-pointer truncate rounded-[7px] text-[12.5px] whitespace-nowrap transition-[background-color,color,scale] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
               active ? 'bg-lime font-bold text-lime-on' : 'font-medium text-ink-2 hover:text-ink',
             )}
             onClick={() => onChange(option.value)}
@@ -209,12 +209,19 @@ function NavItem({ icon, title, count, selected, onClick }: NavItemProps) {
     <button
       type="button"
       class={cx(
-        'flex h-11 w-full cursor-pointer items-center gap-3 rounded-btn px-3 text-left',
+        'group flex h-11 w-full cursor-pointer items-center gap-3 rounded-btn px-3 text-left transition-[background-color,color,scale] duration-150 active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100',
         selected ? 'bg-lime-select' : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.06]',
       )}
       onClick={onClick}
     >
-      <span class={cx('shrink-0', selected ? 'text-lime-fg' : 'text-ink')}>{icon}</span>
+      <span
+        class={cx(
+          'shrink-0 transition-transform duration-150 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100',
+          selected ? 'text-lime-fg' : 'text-ink',
+        )}
+      >
+        {icon}
+      </span>
       <span
         class={cx(
           'min-w-0 flex-1 truncate text-[15px]',
@@ -224,7 +231,7 @@ function NavItem({ icon, title, count, selected, onClick }: NavItemProps) {
         {title}
       </span>
       {count !== undefined && (
-        <span class="shrink-0 text-[13px] font-medium text-ink-2">{count}</span>
+        <span class="shrink-0 text-[13px] font-medium text-ink-2 tabular-nums">{count}</span>
       )}
     </button>
   )

@@ -184,7 +184,7 @@ export function DatePicker({ value, anchorRef, onPick, onClear, onClose }: Props
   }
 
   const navBtn =
-    'grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-black/[0.06] disabled:cursor-default disabled:text-ink-3 disabled:hover:bg-transparent dark:hover:bg-white/[0.08] dark:disabled:hover:bg-transparent'
+    'grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] active:scale-90 disabled:cursor-default disabled:text-ink-3 disabled:hover:bg-transparent disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08] dark:disabled:hover:bg-transparent'
 
   return (
     <>
@@ -214,14 +214,17 @@ export function DatePicker({ value, anchorRef, onPick, onClear, onClose }: Props
 
           <button
             type="button"
-            class="flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-capsule text-[14px] font-bold text-ink hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+            class="flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-capsule text-[14px] font-bold text-ink transition-[background-color,scale] duration-150 hover:bg-black/[0.06] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08]"
             aria-expanded={mode === 'months'}
             onClick={() => setMode((v) => (v === 'days' ? 'months' : 'days'))}
           >
             {mode === 'days' ? `${cursor.y}年${cursor.m + 1}月` : `${cursor.y}年`}
             <ChevronRight
               size={16}
-              class={cx('transition-transform', mode === 'months' && 'rotate-90')}
+              class={cx(
+                'transition-transform duration-150 motion-reduce:transition-none',
+                mode === 'months' && 'rotate-90',
+              )}
             />
           </button>
 
@@ -253,7 +256,11 @@ export function DatePicker({ value, anchorRef, onPick, onClear, onClose }: Props
             </div>
 
             {/* ---- 日历网格 ---- */}
-            <div ref={gridRef} class="mt-1.5 grid grid-cols-7 gap-y-0.5" onKeyDown={onGridKeyDown}>
+            <div
+              ref={gridRef}
+              class="pop-in mt-1.5 grid grid-cols-7 gap-y-0.5"
+              onKeyDown={onGridKeyDown}
+            >
               {WEEK_HEADS.map((w) => (
                 <span
                   key={w}
@@ -276,7 +283,7 @@ export function DatePicker({ value, anchorRef, onPick, onClear, onClose }: Props
                     aria-pressed={key === value}
                     tabIndex={key === focusKey ? 0 : -1}
                     class={cx(
-                      'grid h-9 w-9 cursor-pointer place-items-center justify-self-center rounded-full text-[13.5px]',
+                      'grid h-9 w-9 cursor-pointer place-items-center justify-self-center rounded-full text-[13.5px] transition-[background-color,color,scale] duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100',
                       key === value
                         ? 'bg-lime font-bold text-lime-on'
                         : key === today
@@ -295,7 +302,7 @@ export function DatePicker({ value, anchorRef, onPick, onClear, onClose }: Props
           </>
         ) : (
           /* ---- 年月面板 ---- */
-          <div class="mt-2 grid grid-cols-3 gap-1.5">
+          <div class="pop-in mt-2 grid grid-cols-3 gap-1.5">
             {MONTHS.map((label, i) => {
               const active = value !== null && value.startsWith(`${cursor.y}-${pad2(i + 1)}-`)
               const isNow = cursor.y === maxY && i === maxM
@@ -306,7 +313,7 @@ export function DatePicker({ value, anchorRef, onPick, onClear, onClose }: Props
                   disabled={monthOutOfRange(cursor.y, i)}
                   aria-pressed={active}
                   class={cx(
-                    'h-9 cursor-pointer rounded-capsule text-[13px]',
+                    'h-9 cursor-pointer rounded-capsule text-[13px] transition-[background-color,color,scale] duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100',
                     active
                       ? 'bg-lime font-bold text-lime-on'
                       : isNow
@@ -335,7 +342,7 @@ export function DatePicker({ value, anchorRef, onPick, onClear, onClose }: Props
           {value !== null && (
             <button
               type="button"
-              class="shrink-0 cursor-pointer rounded-capsule px-2.5 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-black/[0.06] hover:text-ink dark:hover:bg-white/[0.08] dark:hover:text-ink"
+              class="shrink-0 cursor-pointer rounded-capsule px-2.5 py-1.5 text-[13px] font-medium text-ink-2 transition-[background-color,color,scale] duration-150 hover:bg-black/[0.06] hover:text-ink active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-white/[0.08] dark:hover:text-ink"
               onClick={onClear}
             >
               清除
@@ -343,7 +350,7 @@ export function DatePicker({ value, anchorRef, onPick, onClear, onClose }: Props
           )}
           <button
             type="button"
-            class="shrink-0 cursor-pointer rounded-capsule bg-lime px-3 py-1.5 text-[13px] font-bold text-lime-on hover:brightness-95"
+            class="shrink-0 cursor-pointer rounded-capsule bg-lime px-3 py-1.5 text-[13px] font-bold text-lime-on transition-[filter,scale] duration-150 hover:brightness-95 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
             onClick={onClose}
           >
             完成
@@ -359,7 +366,7 @@ function QuickChip({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       type="button"
-      class="h-7 cursor-pointer rounded-capsule bg-surface-2 px-2.5 text-[12.5px] font-medium text-ink-2 hover:text-ink"
+      class="h-7 cursor-pointer rounded-capsule bg-surface-2 px-2.5 text-[12.5px] font-medium text-ink-2 transition-[background-color,color,scale] duration-150 hover:bg-line hover:text-ink active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
       onClick={onClick}
     >
       {label}
